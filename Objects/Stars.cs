@@ -3,18 +3,21 @@ using OpenTK.Mathematics;
 /// <summary>
 /// A field of stars drawn with the Points primitive.
 /// Feature 1: Twinkling - each star's brightness oscillates over time.
+/// Stars fade into the sky color when it becomes day.
 /// </summary>
 public class Stars : ISceneObject
 {
+    private readonly DayNightCycle _dn;
     private readonly List<Vector2> _positions = new();
     private readonly List<float> _sizes = new();
     private readonly List<float> _brightness = new();
-    private readonly List<float> _phase = new();          // each star starts at a different point of the wave
-    private readonly List<float> _twinkleSpeed = new();   // each star twinkles at a different speed
+    private readonly List<float> _phase = new();
+    private readonly List<float> _twinkleSpeed = new();
     private float _time;
 
-    public Stars(int count = 90, int seed = 42)
+    public Stars(DayNightCycle dn, int count = 90, int seed = 42)
     {
+        _dn = dn;
         var rnd = new Random(seed);
         for (int i = 0; i < count; i++)
         {
@@ -35,13 +38,19 @@ public class Stars : ISceneObject
 
     public void Draw(ShapeRenderer r)
     {
+        float night = _dn.NightAmount;
+        if (night < 0.02f) return;   // full day: no stars
+
         r.SetTransform(Matrix4.Identity);
         for (int i = 0; i < _positions.Count; i++)
         {
-            // sine wave between 0.30 and 1.00
             float twinkle = 0.65f + 0.35f * MathF.Sin(_time * _twinkleSpeed[i] + _phase[i]);
             float b = _brightness[i] * twinkle;
-            r.DrawPoint(_positions[i].X, _positions[i].Y, new Vector3(b, b, b * 0.9f), _sizes[i]);
+            var starColor = new Vector3(b, b, b * 0.9f);
+
+            // fade: blend between the sky color behind the star and the star color
+            Vector3 color = Vector3.Lerp(_dn.SkyColorAt(_positions[i].Y), starColor, night);
+            r.DrawPoint(_positions[i].X, _positions[i].Y, color, _sizes[i]);
         }
     }
 }

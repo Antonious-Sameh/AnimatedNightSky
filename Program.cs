@@ -46,7 +46,8 @@ class MainWindow : GameWindow
     private void UpdateTitle()
     {
         string state = _scene.IsPaused ? "PAUSED" : "Playing";
-        Title = $"Animated Night Sky | Speed x{_scene.SpeedMultiplier:0.00} | {state}";
+        string time = _scene.IsDay ? "Day" : "Night";
+        Title = $"Animated Night Sky | {time} | Speed x{_scene.SpeedMultiplier:0.00} | {state}";
     }
 
     protected override void OnUpdateFrame(FrameEventArgs e)
@@ -69,6 +70,11 @@ class MainWindow : GameWindow
         if (KeyboardState.IsKeyPressed(Keys.Down))    // slower
         {
             _scene.ChangeSpeed(-0.25f);
+            UpdateTitle();
+        }
+        if (KeyboardState.IsKeyPressed(Keys.N))       // day / night
+        {
+            _scene.ToggleDayNight();
             UpdateTitle();
         }
 
