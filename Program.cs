@@ -32,6 +32,7 @@ class MainWindow : GameWindow
         _scene = new Scene();
 
         UpdateProjection();
+        UpdateTitle();
     }
 
     // Keep circles round when the window size changes
@@ -41,12 +42,38 @@ class MainWindow : GameWindow
         _renderer.SetProjection(Matrix4.CreateOrthographicOffCenter(-aspect, aspect, -1f, 1f, -1f, 1f));
     }
 
+    // Show the current state in the window title
+    private void UpdateTitle()
+    {
+        string state = _scene.IsPaused ? "PAUSED" : "Playing";
+        Title = $"Animated Night Sky | Speed x{_scene.SpeedMultiplier:0.00} | {state}";
+    }
+
     protected override void OnUpdateFrame(FrameEventArgs e)
     {
         base.OnUpdateFrame(e);
-        if (KeyboardState.IsKeyDown(Keys.Escape)) Close();
 
-        _scene.Update((float)e.Time);   // e.Time = deltaTime in seconds
+        // ----- keyboard controls (IsKeyPressed = true only on the frame the key goes down) -----
+        if (KeyboardState.IsKeyPressed(Keys.Escape)) Close();
+
+        if (KeyboardState.IsKeyPressed(Keys.Space))   // pause / resume
+        {
+            _scene.TogglePause();
+            UpdateTitle();
+        }
+        if (KeyboardState.IsKeyPressed(Keys.Up))      // faster
+        {
+            _scene.ChangeSpeed(0.25f);
+            UpdateTitle();
+        }
+        if (KeyboardState.IsKeyPressed(Keys.Down))    // slower
+        {
+            _scene.ChangeSpeed(-0.25f);
+            UpdateTitle();
+        }
+
+        // ----- animation: e.Time = seconds since the previous frame (deltaTime) -----
+        _scene.Update((float)e.Time);
     }
 
     protected override void OnRenderFrame(FrameEventArgs e)
