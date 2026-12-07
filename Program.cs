@@ -16,16 +16,7 @@ window.Run();
 class MainWindow : GameWindow
 {
     private Shader _shader = null!;
-    private int _vao;
-    private int _vbo;
-
-    // كل نقطة: x, y, ثم r, g, b
-    private readonly float[] _vertices =
-    {
-        -0.5f, -0.5f,   1f, 0f, 0f,   // أحمر
-         0.5f, -0.5f,   0f, 1f, 0f,   // أخضر
-         0.0f,  0.5f,   0f, 0f, 1f    // أزرق
-    };
+    private ShapeRenderer _renderer = null!;
 
     public MainWindow(GameWindowSettings g, NativeWindowSettings n) : base(g, n) { }
 
@@ -34,23 +25,19 @@ class MainWindow : GameWindow
         base.OnLoad();
         GL.ClearColor(0.05f, 0.07f, 0.20f, 1.0f);
 
-        // نحمّل الـ Shaders
         string dir = Path.Combine(AppContext.BaseDirectory, "Shaders");
         _shader = new Shader(Path.Combine(dir, "shader.vert"), Path.Combine(dir, "shader.frag"));
+        _renderer = new ShapeRenderer(_shader);
 
-        // نرفع بيانات المثلث لكارت الشاشة
-        _vao = GL.GenVertexArray();
-        _vbo = GL.GenBuffer();
-        GL.BindVertexArray(_vao);
-        GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
-        GL.BufferData(BufferTarget.ArrayBuffer, _vertices.Length * sizeof(float),
-                      _vertices, BufferUsageHint.StaticDraw);
+        UpdateProjection();
+    }
 
-        // location 0 = المكان (2 أرقام)، location 1 = اللون (3 أرقام)
-        GL.VertexAttribPointer(0, 2, VertexAttribPointerType.Float, false, 5 * sizeof(float), 0);
-        GL.EnableVertexAttribArray(0);
-        GL.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, 5 * sizeof(float), 2 * sizeof(float));
-        GL.EnableVertexAttribArray(1);
+    // Keep circles round: world X range depends on the window aspect ratio
+    private void UpdateProjection()
+    {
+        float aspect = (float)Size.X / Size.Y;
+        Matrix4 projection = Matrix4.CreateOrthographicOffCenter(-aspect, aspect, -1f, 1f, -1f, 1f);
+        _renderer.SetProjection(projection);
     }
 
     protected override void OnRenderFrame(FrameEventArgs e)
@@ -58,10 +45,31 @@ class MainWindow : GameWindow
         base.OnRenderFrame(e);
         GL.Clear(ClearBufferMask.ColorBufferBit);
 
-        _shader.Use();
-        _shader.SetMatrix4("uTransform", Matrix4.Identity); // مفيش تحويل لسه
-        GL.BindVertexArray(_vao);
-        GL.DrawArrays(PrimitiveType.Triangles, 0, 3);
+        _renderer.SetTransform(Matrix4.Identity);
+
+        // Triangles: a mountain
+        _renderer.DrawTriangle(new Vector2(-1.2f, -1f), new Vector2(-0.4f, -1f), new Vector2(-0.8f, -0.2f),
+                               new Vector3(0.2f, 0.2f, 0.3f), new Vector3(0.2f, 0.2f, 0.3f), new Vector3(0.5f, 0.5f, 0.6f));
+
+        // TriangleFan: a moon (filled circle)
+        _renderer.DrawCircle(-0.9f, 0.6f, 0.2f, new Vector3(1f, 1f, 0.9f), new Vector3(0.9f, 0.9f, 0.6f));
+
+        // TriangleFan: filled ellipse (cloud body)
+        _renderer.DrawEllipse(0.2f, 0.4f, 0.4f, 0.12f, new Vector3(1f, 1f, 1f), new Vector3(0.6f, 0.6f, 0.8f));
+
+        // LineLoop: ellipse outline
+        _renderer.DrawEllipse(0.9f, -0.3f, 0.4f, 0.2f, Vector3.One, Vector3.One, filled: false);
+
+        // LineLoop: circle outline
+        _renderer.DrawCircle(0.2f, -0.4f, 0.25f, Vector3.One, new Vector3(1f, 0.6f, 0.2f), filled: false);
+
+        // Lines: a line
+        _renderer.DrawLine(-1.4f, -0.6f, 1.4f, -0.8f, new Vector3(0.3f, 1f, 0.3f));
+
+        // Points: some stars
+        _renderer.DrawPoint(-0.2f, 0.8f, Vector3.One, 6f);
+        _renderer.DrawPoint(0.5f, 0.7f, Vector3.One, 4f);
+        _renderer.DrawPoint(1.1f, 0.85f, Vector3.One, 8f);
 
         SwapBuffers();
     }
@@ -76,13 +84,13 @@ class MainWindow : GameWindow
     {
         base.OnResize(e);
         GL.Viewport(0, 0, Size.X, Size.Y);
+        if (_renderer != null) UpdateProjection();
     }
 
     protected override void OnUnload()
     {
         base.OnUnload();
+        _renderer.Dispose();
         _shader.Dispose();
-        GL.DeleteBuffer(_vbo);
-        GL.DeleteVertexArray(_vao);
     }
 }
