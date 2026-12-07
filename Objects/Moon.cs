@@ -48,5 +48,10 @@ public class Moon : ISceneObject
         Vector3 crater = Vector3.Lerp(new Vector3(0.80f, 0.80f, 0.62f), edge, _dn.DayAmount);
         r.DrawCircle(X - 0.04f, Y + 0.03f, 0.025f, crater, crater);
         r.DrawCircle(X + 0.05f, Y - 0.04f, 0.018f, crater, crater);
+
+        // LineLoop primitive: a thin ring around the moon / sun
+        Vector3 ring = _dn.Mix(new Vector3(0.75f, 0.75f, 0.60f), new Vector3(1.0f, 0.80f, 0.30f));
+        r.DrawCircle(X, Y, Radius * 1.12f, ring, ring, filled: false);
+
     }
 }
